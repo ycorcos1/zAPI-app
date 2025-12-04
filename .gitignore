@@ -40,3 +40,4 @@ migrations/versions/*.pyc
 # Documentation (content merged into README.md)
 docs/
 
+.env
