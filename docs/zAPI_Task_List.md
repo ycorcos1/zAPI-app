@@ -11,11 +11,16 @@ Each item is a dedicated Pull Request (PR), executed strictly in order.
 
 ## Tasks
 - Initialize project repository.
-- Create base folder structure: `app/`, `docs/`, `docker/`, `tests/`, `migrations/`.
-- Implement minimal FastAPI app with `/health` endpoint.
+- Create base folder structure: `app/`, `docs/`, `docker/`, `tests/`, `migrations/`, `scripts/`.
+- Create `requirements.txt` with pinned dependencies (FastAPI, SQLAlchemy, uvicorn, psycopg2-binary, alembic, pytest, python-dotenv).
+- Implement minimal FastAPI app with `/health` endpoint (unauthenticated).
 - Add Dockerfile + docker-compose with API + Postgres.
 - Add `.env.example` with placeholder variables.
-- Add Makefile (`make dev`, `make build`).
+- Add Makefile with commands:
+  - `make dev` — Run `docker-compose up` with hot reload for local development
+  - `make build` — Run `docker-compose build` to build images
+  - `make test` — Run pytest test suite
+- Set up pytest configuration with test fixtures and transaction rollback strategy.
 - Run container stack and confirm API boots.
 - Confirm API can connect to Postgres.
 
@@ -59,7 +64,10 @@ Each item is a dedicated Pull Request (PR), executed strictly in order.
   - Check `Authorization: Bearer <key>`
   - Hash and verify key
   - Inject `api_key_id` into request context
-- Add script for generating API keys.
+- Add script for generating API keys:
+  - Location: `scripts/generate_api_key.py`
+  - Outputs raw API key to stdout (user must save it securely)
+  - Stores hashed key in database with optional label
 - Add tests for valid/invalid/missing keys.
 
 ## Acceptance Criteria
@@ -98,7 +106,9 @@ Each item is a dedicated Pull Request (PR), executed strictly in order.
 
 ## Tasks
 - Return pending events for authenticated API key.
-- Add pagination (`limit`, cursor/page).
+- Add cursor-based pagination:
+  - Query params: `limit` (default=50, max=100), `cursor` (opaque string encoding `created_at` + `id`)
+  - Response includes `next_cursor` if more results exist
 - Order by `created_at ASC`.
 - Prevent cross-key data leakage.
 - Add tests for filtering, pagination, empty inbox.
@@ -118,6 +128,7 @@ Each item is a dedicated Pull Request (PR), executed strictly in order.
 
 ## Tasks
 - Implement event ID lookup + ownership check.
+  - Return 404 for events not found OR not owned by the requesting API key (security through obscurity).
 - Update status to `acknowledged`.
 - Implement idempotent behavior.
 - Add related tests.
@@ -125,7 +136,7 @@ Each item is a dedicated Pull Request (PR), executed strictly in order.
 ## Acceptance Criteria
 - Events update correctly.
 - Multiple acks allowed without error.
-- Cross-key access blocked.
+- Cross-key access returns 404 (not 403) to avoid leaking event existence.
 
 ---
 

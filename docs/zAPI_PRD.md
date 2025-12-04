@@ -32,7 +32,9 @@ Zapier's existing trigger system is distributed across individual integrations, 
 
 #### Event Ingestion (`POST /events`)
 - Accept JSON payloads.
-- Validate required fields.
+- Validate required fields:
+  - `event_type` (string, required) — type/category of the event
+  - `payload` (object, required) — JSONB event data
 - Generate unique event IDs and timestamps.
 - Store incoming events with `status=pending`.
 - Associate event with the API key used.

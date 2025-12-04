@@ -49,6 +49,7 @@ Responsibilities:
 - Log requests, status codes, timing
 - Log errors and validation failures
 - Basic metrics hooks
+- **Format:** JSON structured logging (CloudWatch compatible)
 
 ### 3.5 Infrastructure Layer
 - Docker image
@@ -67,7 +68,7 @@ Columns:
 - payload (JSONB)
 - status (pending | acknowledged)
 - created_at (timestamp)
-- updated_at (timestamp)
+- updated_at (timestamp) — managed via Postgres trigger
 
 ### 4.2 API Keys Table
 Columns:
@@ -102,6 +103,8 @@ Flow:
 ### 5.4 GET /health
 Returns service + DB health state.
 
+**Note:** This endpoint is unauthenticated to support ALB health checks.
+
 ## 6. Request Lifecycle
 Client → ALB → ECS → Auth Middleware → Route → DB → Response → Logs to CloudWatch.
 
@@ -122,7 +125,16 @@ Standard error structure:
   }
 }
 ```
-Common cases: UNAUTHORIZED, INVALID_PAYLOAD, NOT_FOUND, INTERNAL_ERROR.
+
+### Error Code to HTTP Status Mapping
+| Error Code | HTTP Status |
+|------------|-------------|
+| UNAUTHORIZED | 401 |
+| INVALID_PAYLOAD | 400 |
+| NOT_FOUND | 404 |
+| INTERNAL_ERROR | 500 |
+
+**Note:** Cross-key access attempts return 404 (NOT_FOUND) to avoid leaking event existence.
 
 ## 9. Observability & Monitoring
 - Request logs
@@ -142,7 +154,7 @@ Common cases: UNAUTHORIZED, INVALID_PAYLOAD, NOT_FOUND, INTERNAL_ERROR.
 
 ## 11. Codebase Structure
 ```
-zapi/
+zAPI-app/
   app/
     main.py
     routes/
@@ -152,6 +164,7 @@ zapi/
     middleware/
   migrations/
   tests/
+  scripts/
   docker/
   docs/
   Makefile
